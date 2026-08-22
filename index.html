@@ -266,6 +266,7 @@
   .dish .dish-image{
     width:44px; height:44px; object-fit:cover; border-radius:6px;
     border:1px solid rgba(201,164,76,0.2); flex-shrink:0;
+    cursor:zoom-in; transition:transform .18s ease; will-change:transform;
   }
   .dish .name{color:rgba(239,230,216,0.9);}
   .dish .dish-meta{display:flex; align-items:center; flex-shrink:0;}
@@ -367,6 +368,21 @@
 
   @media (min-width:640px){
     .hero h1{font-size:46px;}
+  }
+
+  /* ---------- lightbox ---------- */
+  .lightbox-overlay{position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,0.85); padding:20px; z-index:120; opacity:0; pointer-events:none; transition:opacity .22s ease;}
+  .lightbox-overlay.open{opacity:1; pointer-events:auto;}
+  .lightbox-overlay img{max-width:min(92vw,1200px); max-height:92vh; border-radius:8px; box-shadow:var(--shadow); display:block;}
+  .lightbox-close{position:absolute; top:18px; right:18px; background:transparent; border:1px solid var(--line); color:var(--ivory); font-size:22px; width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center;}
+
+  /* mobile-specific tweaks */
+  @media (max-width:639px){
+    .dish .dish-image{width:64px; height:64px; border-radius:8px;}
+    .lightbox-overlay{padding:12px;}
+    .lightbox-overlay img{max-width:100vw; max-height:100vh; border-radius:6px;}
+    .lightbox-close{top:12px; right:12px; width:52px; height:52px; font-size:26px;}
+    .lightbox-hint{position:fixed; left:50%; transform:translateX(-50%); bottom:18px; background:rgba(0,0,0,0.45); color:var(--ivory); padding:8px 12px; border-radius:20px; font-size:13px; z-index:130;}
   }
 </style>
 </head>
@@ -559,6 +575,13 @@
   <a class="btn btn-primary" href="https://www.ubereats.com/store-browse-uuid/c22dcb3f-5f8e-424e-8bd0-4fd27d4b2b5a?diningMode=DELIVERY" target="_blank" rel="noopener">Commander</a>
 </div>
 
+<!-- lightbox container -->
+<div id="lightbox" class="lightbox-overlay" aria-hidden="true">
+  <button id="lightboxClose" class="lightbox-close" aria-label="Fermer">×</button>
+  <img id="lightboxImg" alt="" src="">
+  <div class="lightbox-hint" id="lightboxHint">Taper pour fermer</div>
+</div>
+
 <script>
 // ---- burger nav ----
 const burger = document.getElementById('burgerBtn');
@@ -741,6 +764,42 @@ renderCategory(0); // show first category by default
 const todayIdx = new Date().getDay(); // 0 = Sunday
 document.querySelectorAll('#hoursTable tr').forEach(tr => {
   if (parseInt(tr.dataset.day, 10) === todayIdx) tr.classList.add('today');
+});
+
+// ---- lightbox behaviour ----
+const lightbox = document.getElementById('lightbox');
+const lightboxImg = document.getElementById('lightboxImg');
+const lightboxClose = document.getElementById('lightboxClose');
+
+document.addEventListener('click', (e) => {
+  const img = e.target.closest && e.target.closest('.dish-image');
+  if (img) {
+    lightboxImg.src = img.src;
+    lightboxImg.alt = img.alt || '';
+    lightbox.classList.add('open');
+    lightbox.setAttribute('aria-hidden', 'false');
+  }
+});
+
+lightboxClose.addEventListener('click', () => {
+  lightbox.classList.remove('open');
+  lightbox.setAttribute('aria-hidden', 'true');
+  lightboxImg.src = '';
+});
+
+lightbox.addEventListener('click', (e) => {
+  if (e.target === lightbox) lightboxClose.click();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && lightbox.classList.contains('open')) lightboxClose.click();
+});
+
+// on mobile, allow tapping the image to close (convenience for thumb users)
+lightboxImg.addEventListener('click', () => {
+  if (window.matchMedia('(max-width:640px)').matches) {
+    lightboxClose.click();
+  }
 });
 </script>
 
